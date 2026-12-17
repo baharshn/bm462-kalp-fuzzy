@@ -16,6 +16,7 @@ Plan ve mimari: `PLAN.md`.
 ## Komutlar
 ```powershell
 .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt  # ilk kurulum
 pytest
 ```
 

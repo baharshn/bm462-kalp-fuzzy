@@ -1,0 +1,4 @@
+# Yalnızca testler için gerekenler
+-r requirements.txt
+networkx==3.6.1  # skfuzzy.control için gerekli
+scikit-fuzzy==0.5.0
