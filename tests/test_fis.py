@@ -1,4 +1,5 @@
 import importlib.util
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,9 @@ from heart_fuzzy.rules import RULES, TERMS
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+# Prototipte olmayan, kapsam boşluğunu kapatan kural
+COVERAGE_RULE = ([("age", "orta"), ("oldpeak", "orta"), ("thalach", "yüksek")], "düşük")
+PROTOTYPE_RULES = [rule for rule in RULES if rule != COVERAGE_RULE]
 EXAMPLE = [62, 150, 260, 120, 2.0]  # PLAN.md, Bölüm 1
 
 
@@ -29,7 +33,7 @@ def prototype():
 
 
 def test_rules_use_known_names():
-    assert len(RULES) == 20
+    assert len(RULES) == 21 and len(PROTOTYPE_RULES) == 20
     for antecedents, risk in RULES:
         assert risk in TERMS
         assert antecedents
@@ -37,8 +41,15 @@ def test_rules_use_known_names():
             assert name in FEATURE_NAMES and term in TERMS
 
 
+def test_every_term_combination_is_covered():
+    for terms in product(TERMS, repeat=len(FEATURE_NAMES)):
+        combination = set(zip(FEATURE_NAMES, terms))
+        assert any(combination.issuperset(antecedents) for antecedents, _ in RULES), terms
+
+
 def test_hand_built_scores_match_prototype(fis, prototype):
     X, _, _ = load_dataset()
+    fis.rules = PROTOTYPE_RULES
     assert fis.score(X) == pytest.approx(prototype.score(X, prototype.INIT))
 
 
@@ -47,7 +58,7 @@ def test_shifted_limits_match_prototype(prototype):
     X, _, _ = load_dataset()
     P = prototype.INIT + np.array([-3, 2, 5]) * (prototype.INIT[:, 2:] - prototype.INIT[:, :1]) / 20
     params = {name: MFParams(*P[j]) for j, name in enumerate(FEATURE_NAMES)}
-    fis = MamdaniFIS(params, MFParams(*CONFIG["risk"]), 50)
+    fis = MamdaniFIS(params, MFParams(*CONFIG["risk"]), 50, rules=PROTOTYPE_RULES)
     assert fis.score(X) == pytest.approx(prototype.score(X, P))
 
 
@@ -84,10 +95,10 @@ def test_no_fired_rule_gives_neutral_score(fis):
 
 
 def test_patients_at_threshold_get_the_same_decision(fis):
-    # Yuvarlama olmadan bu 18 hastanın 4'ü 49,99999999999999 alıp sağlıklı sayılıyordu.
+    # Yuvarlama olmadan bu hastaların bir kısmı 49,99999999999999 alıp sağlıklı sayılıyordu.
     X, y, _ = load_dataset()
     at_threshold = np.abs(fis.score(X) - 50) < 1e-6
-    assert at_threshold.sum() == 18
+    assert at_threshold.sum() == 19
     assert (fis.score(X)[at_threshold] == 50).all()
     predicted = fis.predict(X)
     assert predicted[at_threshold].all()

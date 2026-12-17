@@ -27,4 +27,6 @@ RULES = [
     ([("oldpeak", "düşük"), ("thalach", "yüksek")], "düşük"),
     ([("chol", "düşük"), ("trestbps", "düşük"), ("oldpeak", "düşük")], "düşük"),
     ([("age", "düşük"), ("chol", "düşük")], "düşük"),
+    # Prototipte yok: kuralsız kalan 4 terim birleşimini kapsar.
+    ([("age", "orta"), ("oldpeak", "orta"), ("thalach", "yüksek")], "düşük"),
 ]

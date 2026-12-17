@@ -11,6 +11,9 @@ Plan ve mimari: `PLAN.md`.
 
 Not: `fis.py` skoru 9 ondalığa yuvarlar; bu yüzden sonuçlar prototipten çok az farklıdır
 (örn. tüm veride recall %76,1 → %76,8).
+Kural tabanında prototipe ek 1 kural var (toplam 21): yaş orta + ST orta + kalp hızı yüksek → düşük.
+
+Rapor için notlar `docs/rapor_notlari.md` dosyasında birikir.
 
 ## Kurallar
 - Modül modül ilerle; her modül testiyle biter.
@@ -29,7 +32,7 @@ Modül bitince burayı güncelle.
 - [x] `data.py`
 - [x] `membership.py`
 - [x] `rules.py`
-- [x] `fis.py` (`explain()` 3. günde)
+- [x] `fis.py` (`explain()` 3. günde; düşük ve yüksek risk kuralları eşit güçteyse "kanıtlar çelişiyor" göstersin)
 - [x] `baseline.py`
 - [x] `evaluate.py`: `metrics()`, 70/30 ayrımı
 - [ ] `evaluate.py`: `cross_validate()`, Wilcoxon, `results.json` (2. gün, `optimize.py` sonrası)
