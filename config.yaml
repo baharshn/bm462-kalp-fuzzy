@@ -1,0 +1,8 @@
+# Üyelik fonksiyonlarının başlangıç sınırları: [low, mid, high]
+# Klinik eşiklerden, veriye bakılmadan seçildi.
+membership:
+  age: [45, 55, 65]          # yıl
+  trestbps: [120, 130, 140]  # mmHg
+  chol: [200, 220, 240]      # mg/dl
+  thalach: [120, 145, 170]   # atım/dk
+  oldpeak: [0.5, 1.5, 2.5]   # mm
