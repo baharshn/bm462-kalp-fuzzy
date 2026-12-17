@@ -81,3 +81,14 @@ def test_no_fired_rule_gives_neutral_score(fis):
     fis.rules = [([("oldpeak", "yüksek")], "yüksek")]
     with np.errstate(all="raise"):
         assert fis.score([[40, 110, 180, 180, 0.0]]).tolist() == [50.0]
+
+
+def test_patients_at_threshold_get_the_same_decision(fis):
+    # Yuvarlama olmadan bu 18 hastanın 4'ü 49,99999999999999 alıp sağlıklı sayılıyordu.
+    X, y, _ = load_dataset()
+    at_threshold = np.abs(fis.score(X) - 50) < 1e-6
+    assert at_threshold.sum() == 18
+    assert (fis.score(X)[at_threshold] == 50).all()
+    predicted = fis.predict(X)
+    assert predicted[at_threshold].all()
+    assert predicted[y == 1].mean() == pytest.approx(0.768, abs=0.0005)  # prototip: 0,761

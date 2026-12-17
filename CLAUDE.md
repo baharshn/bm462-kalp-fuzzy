@@ -9,6 +9,9 @@ Plan ve mimari: `PLAN.md`.
 `reference/fuzzy_heart.py`. Yeni kod aynı sonuçları vermeli
 (CV'de LR recall ~%65, optimize FIS recall ~%80).
 
+Not: `fis.py` skoru 9 ondalığa yuvarlar; bu yüzden sonuçlar prototipten çok az farklıdır
+(örn. tüm veride recall %76,1 → %76,8).
+
 ## Kurallar
 - Modül modül ilerle; her modül testiyle biter.
 - Testler geçince commit at.

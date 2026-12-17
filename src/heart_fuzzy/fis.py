@@ -7,6 +7,8 @@ from .rules import RULES, TERMS
 
 RISK_GRID = np.linspace(0, 100, 201)  # centroid'in hesaplandığı noktalar
 NEUTRAL_SCORE = 50.0                  # hiçbir kural ateşlenmezse
+# Yuvarlama hatası (49,99999999999999 gibi) eşikteki hastaların kararını değiştirmesin.
+SCORE_DECIMALS = 9
 
 
 class MamdaniFIS:
@@ -40,8 +42,9 @@ class MamdaniFIS:
                 shape = np.maximum(shape, clipped)
 
         area = shape.sum(axis=1)
-        return np.divide(shape @ RISK_GRID, area,
-                         out=np.full(len(area), NEUTRAL_SCORE), where=area > 0)
+        centroid = np.divide(shape @ RISK_GRID, area,
+                             out=np.full(len(area), NEUTRAL_SCORE), where=area > 0)
+        return np.round(centroid, SCORE_DECIMALS)
 
     def predict(self, X):
         return (self.score(X) >= self.threshold).astype(int)
