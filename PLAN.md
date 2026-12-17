@@ -52,7 +52,7 @@ Her model aynı küçük arayüzü uygular: `fit(X_train, y_train)` ve `score(X)
 bm462-kalp-fuzzy/
 ├── config.yaml              # tek ayar kaynağı (seed, MF başlangıçları, DE ayarları)
 ├── requirements.txt         # sabit sürümler
-├── data/heart_c.csv
+├── data/heart_c.tsv.gz
 ├── src/heart_fuzzy/
 │   ├── __init__.py
 │   ├── data.py              # load_dataset() -> X, y, feature_names
