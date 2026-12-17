@@ -15,3 +15,15 @@ threshold: 50
 holdout:
   test_size: 0.30
   seed: 42
+
+# Üyelik sınırlarının ve eşiğin diferansiyel evrimle ayarlanması
+optimize:
+  seed: 0
+  low_shift: 0.25           # low, başlangıçtan (high - low) x bu oran kadar kayabilir
+  width_scale: [0.4, 1.8]   # mid - low ve high - mid genişliklerinin çarpan aralığı
+  threshold: [40, 60]
+  maxiter: 40
+  popsize: 10
+  tol: 1.0e-6
+  mutation: [0.5, 1.0]
+  recombination: 0.7

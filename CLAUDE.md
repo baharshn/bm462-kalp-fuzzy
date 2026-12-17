@@ -36,7 +36,7 @@ Modül bitince burayı güncelle.
 - [x] `baseline.py`
 - [x] `evaluate.py`: `metrics()`, 70/30 ayrımı
 - [ ] `evaluate.py`: `cross_validate()`, Wilcoxon, `results.json` (2. gün, `optimize.py` sonrası)
-- [ ] `optimize.py`
+- [x] `optimize.py`
 - [ ] `scripts/run_experiment.py`
 - [ ] `plots.py`
 - [ ] `app/streamlit_app.py`
