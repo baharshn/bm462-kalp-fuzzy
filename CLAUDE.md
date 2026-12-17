@@ -26,7 +26,7 @@ Modül bitince burayı güncelle.
 - [x] `membership.py`
 - [x] `rules.py`
 - [x] `fis.py` (`explain()` 3. günde)
-- [ ] `baseline.py`
+- [x] `baseline.py`
 - [ ] `evaluate.py`
 - [ ] `optimize.py`
 - [ ] `scripts/run_experiment.py`

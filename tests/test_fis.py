@@ -67,7 +67,7 @@ def test_known_patients(fis):
 @pytest.mark.parametrize("name, healthy, risky", [("oldpeak", 0, 6), ("thalach", 200, 70)])
 def test_risky_extreme_never_scores_below_healthy_extreme(fis, name, healthy, risky):
     # Min-max-centroid çıkarımı ara değerlerde tam monoton değildir (prototip de öyle);
-    # garanti edilen, uç değerler arasındaki yöndür.
+    # burada veri kümesindeki hastalarda uç değerler arasındaki yön kontrol edilir.
     X, _, _ = load_dataset()
     X_healthy, X_risky = X.copy(), X.copy()
     X_healthy[:, FEATURE_NAMES.index(name)] = healthy

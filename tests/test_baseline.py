@@ -1,0 +1,34 @@
+import numpy as np
+import pytest
+from sklearn.model_selection import RepeatedStratifiedKFold
+
+from heart_fuzzy.baseline import LogRegModel
+from heart_fuzzy.data import load_dataset
+
+
+def test_scores_are_0_to_100_and_match_predictions():
+    X, y, _ = load_dataset()
+    model = LogRegModel()
+    assert model.fit(X, y) is model
+    scores = model.score(X)
+    assert scores.shape == (len(y),)
+    assert scores.min() >= 0 and scores.max() <= 100
+    assert scores[y == 1].mean() > scores[y == 0].mean() + 20  # 1 = hasta yönü
+    assert np.array_equal(model.predict(X), scores >= 50)
+
+
+def test_score_does_not_depend_on_other_rows():
+    # Ölçekleyici eğitimde donar; skorlanan küme ölçeği değiştirmemeli.
+    X, y, _ = load_dataset()
+    model = LogRegModel().fit(X[:200], y[:200])
+    assert model.score(X[200:201]) == pytest.approx(model.score(X[200:])[:1])
+
+
+def test_cv_recall_matches_prototype():
+    # Prototiple aynı katlar (5x5, random_state=7); PLAN.md'deki LR recall değeri %64,6.
+    X, y, _ = load_dataset()
+    recalls = []
+    for train, test in RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=7).split(X, y):
+        predicted = LogRegModel().fit(X[train], y[train]).predict(X[test])
+        recalls.append(predicted[y[test] == 1].mean())
+    assert np.mean(recalls) == pytest.approx(0.646, abs=0.001)
