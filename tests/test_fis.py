@@ -1,0 +1,83 @@
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from heart_fuzzy.data import FEATURE_NAMES, load_dataset
+from heart_fuzzy.fis import MamdaniFIS
+from heart_fuzzy.membership import MFParams
+from heart_fuzzy.rules import RULES, TERMS
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+EXAMPLE = [62, 150, 260, 120, 2.0]  # PLAN.md, Bölüm 1
+
+
+@pytest.fixture
+def fis():
+    return MamdaniFIS.from_config(CONFIG)
+
+
+@pytest.fixture(scope="module")
+def prototype():
+    spec = importlib.util.spec_from_file_location("prototype", ROOT / "reference/fuzzy_heart.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_rules_use_known_names():
+    assert len(RULES) == 20
+    for antecedents, risk in RULES:
+        assert risk in TERMS
+        assert antecedents
+        for name, term in antecedents:
+            assert name in FEATURE_NAMES and term in TERMS
+
+
+def test_hand_built_scores_match_prototype(fis, prototype):
+    X, _, _ = load_dataset()
+    assert fis.score(X) == pytest.approx(prototype.score(X, prototype.INIT))
+
+
+def test_shifted_limits_match_prototype(prototype):
+    # Optimizasyonun üreteceği gibi asimetrik sınırlar.
+    X, _, _ = load_dataset()
+    P = prototype.INIT + np.array([-3, 2, 5]) * (prototype.INIT[:, 2:] - prototype.INIT[:, :1]) / 20
+    params = {name: MFParams(*P[j]) for j, name in enumerate(FEATURE_NAMES)}
+    fis = MamdaniFIS(params, MFParams(*CONFIG["risk"]), 50)
+    assert fis.score(X) == pytest.approx(prototype.score(X, P))
+
+
+def test_plan_example_rule_strength(fis):
+    strengths = fis.rule_strengths([EXAMPLE])[:, 0]
+    rule = ([("age", "yüksek"), ("chol", "yüksek")], "yüksek")
+    assert strengths[RULES.index(rule)] == pytest.approx(0.7)
+
+
+def test_known_patients(fis):
+    young_healthy = [35, 110, 180, 185, 0.0]
+    scores = fis.score([EXAMPLE, young_healthy])
+    assert scores[0] > 70 and scores[1] < 30
+    assert fis.predict([EXAMPLE, young_healthy]).tolist() == [1, 0]
+
+
+@pytest.mark.parametrize("name, healthy, risky", [("oldpeak", 0, 6), ("thalach", 200, 70)])
+def test_risky_extreme_never_scores_below_healthy_extreme(fis, name, healthy, risky):
+    # Min-max-centroid çıkarımı ara değerlerde tam monoton değildir (prototip de öyle);
+    # garanti edilen, uç değerler arasındaki yöndür.
+    X, _, _ = load_dataset()
+    X_healthy, X_risky = X.copy(), X.copy()
+    X_healthy[:, FEATURE_NAMES.index(name)] = healthy
+    X_risky[:, FEATURE_NAMES.index(name)] = risky
+    diff = fis.score(X_risky) - fis.score(X_healthy)
+    assert diff.min() >= -1e-9
+    assert diff.mean() > 5
+
+
+def test_no_fired_rule_gives_neutral_score(fis):
+    fis.rules = [([("oldpeak", "yüksek")], "yüksek")]
+    with np.errstate(all="raise"):
+        assert fis.score([[40, 110, 180, 180, 0.0]]).tolist() == [50.0]
