@@ -27,7 +27,8 @@ Modül bitince burayı güncelle.
 - [x] `rules.py`
 - [x] `fis.py` (`explain()` 3. günde)
 - [x] `baseline.py`
-- [ ] `evaluate.py`
+- [x] `evaluate.py`: `metrics()`, 70/30 ayrımı
+- [ ] `evaluate.py`: `cross_validate()`, Wilcoxon, `results.json` (2. gün, `optimize.py` sonrası)
 - [ ] `optimize.py`
 - [ ] `scripts/run_experiment.py`
 - [ ] `plots.py`

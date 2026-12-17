@@ -10,3 +10,8 @@ membership:
 # Risk çıktısının sınırları (0-100) ve elle kurulmuş sistemin karar eşiği
 risk: [25, 50, 75]
 threshold: 50
+
+# Tabakalı eğitim/test ayrımı
+holdout:
+  test_size: 0.30
+  seed: 42
