@@ -1,0 +1,35 @@
+# BM462 – Bulanık mantık ile kalp hastalığı risk tahmini
+
+Plan ve mimari: `PLAN.md`.
+
+## Veri
+`data/heart_c.tsv.gz`. Hedef ters kodlu (ham dosyada 1 = sağlıklı): `y = 1 - target`, yani 1 = hasta.
+
+## Prototip
+`reference/fuzzy_heart.py`. Yeni kod aynı sonuçları vermeli
+(CV'de LR recall ~%65, optimize FIS recall ~%80).
+
+## Kurallar
+- Modül modül ilerle; her modül testiyle biter.
+- Testler geçince commit at.
+
+## Komutlar
+```powershell
+.venv\Scripts\Activate.ps1
+pytest
+```
+
+## İlerleme
+Modül bitince burayı güncelle.
+
+- [x] `data.py`
+- [x] `membership.py`
+- [ ] `rules.py`
+- [ ] `fis.py`
+- [ ] `baseline.py`
+- [ ] `evaluate.py`
+- [ ] `optimize.py`
+- [ ] `scripts/run_experiment.py`
+- [ ] `plots.py`
+- [ ] `app/streamlit_app.py`
+- [ ] README
