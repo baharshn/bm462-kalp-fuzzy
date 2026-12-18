@@ -25,6 +25,7 @@ Rapor için notlar `docs/rapor_notlari.md` dosyasında birikir.
 pip install -r requirements-dev.txt  # ilk kurulum
 pytest
 python scripts/run_experiment.py
+streamlit run app/streamlit_app.py
 ```
 
 ## İlerleme
@@ -33,12 +34,12 @@ Modül bitince burayı güncelle.
 - [x] `data.py`
 - [x] `membership.py`
 - [x] `rules.py`
-- [x] `fis.py` (`explain()` 3. günde; düşük ve yüksek risk kuralları eşit güçteyse "kanıtlar çelişiyor" göstersin)
+- [x] `fis.py` (`explain()` dahil)
 - [x] `baseline.py` (düz LR ve ayarlı eşikli LR)
 - [x] `evaluate.py`: `metrics()`, 70/30 ayrımı
 - [x] `evaluate.py`: `cross_validate()`, Wilcoxon, üç bölgeli analiz
 - [x] `optimize.py`
 - [x] `scripts/run_experiment.py` (`results/results.json`)
 - [x] `plots.py` (`run_experiment.py` çağırır, `results/*.png`)
-- [ ] `app/streamlit_app.py`
-- [ ] README
+- [x] `app/streamlit_app.py`
+- [x] README
