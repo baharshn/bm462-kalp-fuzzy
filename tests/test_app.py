@@ -3,6 +3,8 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from heart_fuzzy.data import load_dataset
+
 APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 
 
@@ -41,3 +43,12 @@ def test_zones_and_warnings(patient, zone, rule_note):
     app = run(**patient)
     assert zone in card(app, 0)
     assert rule_note in card(app, 1)
+
+
+def test_sliders_span_the_dataset_and_age_note_is_shown():
+    app = run()
+    X, _, names = load_dataset()
+    for name, low, high in zip(names, X.min(axis=0), X.max(axis=0)):
+        slider = app.slider(key=name)
+        assert (slider.min, slider.max) == (low, high)
+    assert any("yaş 45–65 arasında yaşa duyarlıdır" in c.value for c in app.caption)

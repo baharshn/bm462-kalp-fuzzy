@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from heart_fuzzy.data import FEATURE_LABELS, VALID_RANGES  # noqa: E402
+from heart_fuzzy.data import FEATURE_LABELS, load_dataset  # noqa: E402
 from heart_fuzzy.evaluate import zone_limits  # noqa: E402
 from heart_fuzzy.fis import MamdaniFIS  # noqa: E402
 from heart_fuzzy.optimize import fis_from_tuned  # noqa: E402
@@ -108,17 +108,22 @@ if results:
 
 with st.sidebar:
     st.subheader("Hasta bilgileri")
+    X, _, names = load_dataset()
     patient = []
-    for name, (low, high) in VALID_RANGES.items():
+    for name, low, high in zip(names, X.min(axis=0), X.max(axis=0)):
         label, unit = FEATURE_LABELS[name]
         kind = type(EXAMPLE[name])
         patient.append(st.slider(f"{label[0].upper() + label[1:]} ({unit})", kind(low), kind(high),
                                  EXAMPLE[name], step=0.1 if kind is float else 1, key=name))
+    age_note = st.empty()  # metin, aşağıda seçilen sisteme bağlıdır
     choice = st.radio("Sistem", list(models), key="model")
     if not results:
         st.info("Optimize sistem için önce `python scripts/run_experiment.py` çalıştırın.")
 
 key, fis = models[choice]
+age = fis.params["age"]
+age_note.caption(f"Skor yaş {age.low:.0f}–{age.high:.0f} arasında yaşa duyarlıdır; bu aralığın "
+                 "dışında üyelik derecesi sabittir.")
 explanation = fis.explain(patient)
 score = explanation["score"]
 limits = zone_limits(cfg["risk"])
