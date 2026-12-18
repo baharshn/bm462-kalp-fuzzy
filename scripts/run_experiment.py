@@ -1,4 +1,4 @@
-"""Modelleri karşılaştırır ve tüm sonuçları results/results.json dosyasına yazar.
+"""Modelleri karşılaştırır; sonuçları results/results.json'a, grafikleri results/*.png'ye yazar.
 
 Kullanım: python scripts/run_experiment.py
 """
@@ -15,9 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from heart_fuzzy.baseline import LogRegModel, TunedLogRegModel  # noqa: E402
+from heart_fuzzy import plots  # noqa: E402
 from heart_fuzzy.data import load_dataset  # noqa: E402
-from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, recall_at_fpr,  # noqa: E402
-                                  three_zones, wilcoxon_test)
+from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, mean_roc,  # noqa: E402
+                                  recall_at_fpr, three_zones, threshold_curves,
+                                  wilcoxon_test, zone_limits)
 from heart_fuzzy.fis import MamdaniFIS  # noqa: E402
 from heart_fuzzy.optimize import OptimizedFIS  # noqa: E402
 
@@ -29,11 +31,13 @@ COMPARISONS = [("fis_opt", "logreg"), ("fis_opt", "logreg_tuned"),
                ("fis_opt", "logreg_tuned_free")]
 TESTED_METRICS = ("accuracy", "recall", "f1", "auc")
 FALSE_ALARM_RATES = (0.2, 0.3, 0.4)
+ROC_GRID = np.linspace(0, 1, 101).tolist()
+THRESHOLDS = list(range(20, 71))
 
 
 def run(cfg, n_jobs=-1):
     """Tüm deneyi çalıştırır; JSON'a yazılabilir bir sözlük döndürür."""
-    X, y, _ = load_dataset()
+    X, y, names = load_dataset()
 
     def optimized(fold):
         # Prototipteki gibi her kat kendi DE seed'ini alır.
@@ -52,13 +56,12 @@ def run(cfg, n_jobs=-1):
     holdout = evaluate_holdout(models, X, y, **cfg["holdout"])
     cv = cross_validate(factories, X, y, **cfg["cross_validation"], n_jobs=n_jobs)
 
-    # Bölge sınırları: risk terimlerinin kesiştiği noktalar (düşük/orta ve orta/yüksek).
-    low, mid, high = cfg["risk"]
-    limits = [(low + mid) / 2, (mid + high) / 2]
+    limits = zone_limits(cfg["risk"])
 
     tuned = models["fis_opt"]
     return {
-        "data": {"patients": len(y), "sick": int(y.sum())},
+        "data": {"patients": len(y), "sick": int(y.sum()),
+                 "medians": dict(zip(names, np.median(X, axis=0).tolist()))},
         "holdout": holdout,
         "holdout_tuned": {
             "membership": {name: list(astuple(p)) for name, p in tuned.params.items()},
@@ -77,6 +80,15 @@ def run(cfg, n_jobs=-1):
                    for rate in FALSE_ALARM_RATES
                    for v in [recall_at_fpr(y, cv[name]["scores"], rate)]}
             for name in ("logreg", "fis_opt")
+        },
+        "curves": {
+            "roc_false_alarm_rates": ROC_GRID,
+            "thresholds": THRESHOLDS,
+            "models": {
+                name: {"roc": mean_roc(y, cv[name]["scores"], ROC_GRID),
+                       **threshold_curves(y, cv[name]["scores"], THRESHOLDS)}
+                for name in ("logreg_tuned", "fis_opt")
+            },
         },
         "wilcoxon": {
             f"{a}-{b}": {m: wilcoxon_test(cv[a]["metrics"][m], cv[b]["metrics"][m])
@@ -128,7 +140,8 @@ def main():
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     report(results)
-    print(f"\nYazıldı: {path}")
+    paths = plots.save_all(results, cfg, path.parent)
+    print("\nYazıldı:", *[path, *paths], sep="\n  ")
 
 
 if __name__ == "__main__":

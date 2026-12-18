@@ -39,6 +39,6 @@ Modül bitince burayı güncelle.
 - [x] `evaluate.py`: `cross_validate()`, Wilcoxon, üç bölgeli analiz
 - [x] `optimize.py`
 - [x] `scripts/run_experiment.py` (`results/results.json`)
-- [ ] `plots.py`
+- [x] `plots.py` (`run_experiment.py` çağırır, `results/*.png`)
 - [ ] `app/streamlit_app.py`
 - [ ] README

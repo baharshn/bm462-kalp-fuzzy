@@ -23,6 +23,12 @@ class OptimizedFIS(MamdaniFIS):
         return self
 
 
+def fis_from_tuned(cfg, tuned):
+    """results.json'daki ayarlanmış sınırlardan ve eşikten FIS kurar."""
+    params = {name: MFParams(*tuned["membership"][name]) for name in FEATURE_NAMES}
+    return MamdaniFIS(params, MFParams(*cfg["risk"]), tuned["threshold"])
+
+
 def tune_fis(X, y, cfg, rules=RULES):
     """(girdi adı -> MFParams, eşik) döndürür. Yalnızca eğitim verisiyle çağrılmalıdır.
 

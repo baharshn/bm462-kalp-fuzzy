@@ -6,7 +6,7 @@ from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score, roc_curve)
 from sklearn.model_selection import RepeatedStratifiedKFold, train_test_split
 
-CV_METRICS = ("accuracy", "recall", "precision", "f1", "auc")
+CV_METRICS = ("accuracy", "recall", "false_alarm_rate", "precision", "f1", "auc")
 
 
 def metrics(y, predicted, scores):
@@ -15,6 +15,7 @@ def metrics(y, predicted, scores):
     return {
         "accuracy": float(accuracy_score(y, predicted)),
         "recall": float(recall_score(y, predicted, zero_division=0)),
+        "false_alarm_rate": fp / (fp + tn) if fp + tn else 0.0,
         "precision": float(precision_score(y, predicted, zero_division=0)),
         "f1": float(f1_score(y, predicted, zero_division=0)),
         "auc": float(roc_auc_score(y, scores)),
@@ -78,6 +79,29 @@ def recall_at_fpr(y, scores, max_fpr):
         fpr, tpr, _ = roc_curve(y, row, drop_intermediate=False)
         recalls.append(float(tpr[fpr <= max_fpr + 1e-12].max()))
     return recalls
+
+
+def mean_roc(y, scores, fpr_grid):
+    """Tekrarların ROC eğrilerinin, verilen yanlış alarm oranlarındaki ortalama recall'u."""
+    curves = []
+    for row in np.atleast_2d(scores):
+        fpr, tpr, _ = roc_curve(y, row)
+        curves.append(np.interp(fpr_grid, fpr, tpr))
+    return np.mean(curves, axis=0).tolist()
+
+
+def threshold_curves(y, scores, thresholds):
+    """Her eşik için recall ve yanlış alarm oranı (tekrarların ortalaması)."""
+    scores, y = np.atleast_2d(scores), np.asarray(y)
+    alarm = [scores >= t for t in thresholds]
+    return {"recall": [float(a[:, y == 1].mean()) for a in alarm],
+            "false_alarm_rate": [float(a[:, y == 0].mean()) for a in alarm]}
+
+
+def zone_limits(risk):
+    """Üç bölgenin sınırları: risk terimlerinin kesiştiği noktalar (config.yaml'daki risk)."""
+    low, mid, high = risk
+    return (low + mid) / 2, (mid + high) / 2
 
 
 def wilcoxon_test(a, b):

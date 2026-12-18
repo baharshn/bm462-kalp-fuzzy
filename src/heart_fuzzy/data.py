@@ -17,6 +17,15 @@ VALID_RANGES = {
 }
 FEATURE_NAMES = list(VALID_RANGES)
 
+# Grafiklerde ve açıklamalarda kullanılan adlar ve birimler
+FEATURE_LABELS = {
+    "age": ("yaş", "yıl"),
+    "trestbps": ("tansiyon", "mmHg"),
+    "chol": ("kolesterol", "mg/dl"),
+    "thalach": ("maks. kalp hızı", "atım/dk"),
+    "oldpeak": ("ST depresyonu", "mm"),
+}
+
 
 def load_dataset(path=DEFAULT_PATH):
     """(X, y, feature_names) döndürür: X (n, 5) float, y (n,) int ve 1 = hasta.

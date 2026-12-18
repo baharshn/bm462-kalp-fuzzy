@@ -6,8 +6,8 @@ import yaml
 
 from heart_fuzzy.baseline import LogRegModel
 from heart_fuzzy.data import load_dataset
-from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, metrics, recall_at_fpr,
-                                  three_zones, wilcoxon_test)
+from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, mean_roc, metrics, recall_at_fpr,
+                                  three_zones, threshold_curves, wilcoxon_test, zone_limits)
 from heart_fuzzy.fis import MamdaniFIS
 
 CONFIG = yaml.safe_load(
@@ -87,3 +87,14 @@ def test_recall_at_fpr_hand_computed():
     assert recall_at_fpr(y, [scores, scores], 0.6) == [1.0, 1.0]
     # Aynı skoru alanlar birlikte alarm alır; arada bir nokta seçilemez.
     assert recall_at_fpr([0, 0, 1, 1], [50, 10, 50, 60], 0.4) == [0.5]
+
+
+def test_threshold_curves_and_mean_roc():
+    y, scores = [0, 0, 1, 1], [[10, 50, 50, 90], [10, 20, 80, 90]]
+    curves = threshold_curves(y, scores, [10, 50, 51])
+    assert curves == {"recall": [1, 1, 0.75], "false_alarm_rate": [1, 0.25, 0]}
+    assert mean_roc(y, [[10, 20, 80, 90]], [0, 0.5, 1]) == [1, 1, 1]
+
+
+def test_zone_limits_are_where_risk_terms_cross():
+    assert zone_limits(CONFIG["risk"]) == (37.5, 62.5)
