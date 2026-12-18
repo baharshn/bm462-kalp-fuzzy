@@ -1,4 +1,4 @@
-"""Üç modeli karşılaştırır ve tüm sonuçları results/results.json dosyasına yazar.
+"""Dört modeli karşılaştırır ve tüm sonuçları results/results.json dosyasına yazar.
 
 Kullanım: python scripts/run_experiment.py
 """
@@ -14,16 +14,19 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from heart_fuzzy.baseline import LogRegModel  # noqa: E402
+from heart_fuzzy.baseline import LogRegModel, TunedLogRegModel  # noqa: E402
 from heart_fuzzy.data import load_dataset  # noqa: E402
-from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, three_zones,  # noqa: E402
-                                  wilcoxon_test)
+from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, recall_at_fpr,  # noqa: E402
+                                  three_zones, wilcoxon_test)
 from heart_fuzzy.fis import MamdaniFIS  # noqa: E402
 from heart_fuzzy.optimize import OptimizedFIS  # noqa: E402
 
-LABELS = {"logreg": "Lojistik regresyon", "fis": "Elle kurulmuş FIS", "fis_opt": "Optimize FIS"}
-COMPARISONS = [("fis_opt", "logreg"), ("fis_opt", "fis"), ("fis", "logreg")]
+LABELS = {"logreg": "Lojistik regresyon", "logreg_tuned": "LR (ayarlı eşik)",
+          "fis": "Elle kurulmuş FIS", "fis_opt": "Optimize FIS"}
+COMPARISONS = [("fis_opt", "logreg"), ("fis_opt", "logreg_tuned"),
+               ("fis_opt", "fis"), ("fis", "logreg")]
 TESTED_METRICS = ("accuracy", "recall", "f1", "auc")
+FALSE_ALARM_RATES = (0.2, 0.3, 0.4)
 
 
 def run(cfg, n_jobs=-1):
@@ -38,6 +41,7 @@ def run(cfg, n_jobs=-1):
 
     factories = {
         "logreg": lambda fold: LogRegModel(),
+        "logreg_tuned": lambda fold: TunedLogRegModel(),
         "fis": lambda fold: MamdaniFIS.from_config(cfg),
         "fis_opt": optimized,
     }
@@ -63,6 +67,14 @@ def run(cfg, n_jobs=-1):
                 for metric, v in result["metrics"].items()
             } for name, result in cv.items()
         },
+        "cv_thresholds": {name: result["thresholds"] for name, result in cv.items()},
+        # Kat dışı skorlar her tekrarda tüm hastalar üzerinde birleştirilir.
+        "recall_at_fpr": {
+            name: {str(rate): {"mean": float(np.mean(v)), "std": float(np.std(v)), "repeats": v}
+                   for rate in FALSE_ALARM_RATES
+                   for v in [recall_at_fpr(y, cv[name]["scores"], rate)]}
+            for name in ("logreg", "fis_opt")
+        },
         "wilcoxon": {
             f"{a}-{b}": {m: wilcoxon_test(cv[a]["metrics"][m], cv[b]["metrics"][m])
                          for m in TESTED_METRICS}
@@ -85,9 +97,16 @@ def report(results):
     for name, values in results["cv"].items():
         print(f"  {LABELS[name]:20} " + "  ".join(
             f"{metric} {v['mean']:.3f}±{v['std']:.3f}" for metric, v in values.items()))
+    print("\nSeçilen eşik (katlar: ortalama, en düşük - en yüksek)")
+    for name, t in results["cv_thresholds"].items():
+        print(f"  {LABELS[name]:20} {np.mean(t):.1f}  ({min(t):.1f} - {max(t):.1f})")
+    print("\nAynı yanlış alarm oranında recall (5 tekrarın ortalaması ± std)")
+    for name, rates in results["recall_at_fpr"].items():
+        print(f"  {LABELS[name]:20} " + "  ".join(
+            f"%{100 * float(rate):.0f}: {v['mean']:.3f}±{v['std']:.3f}" for rate, v in rates.items()))
     print("\nWilcoxon (ortalama fark, p)")
     for pair, tests in results["wilcoxon"].items():
-        print(f"  {pair:16} " + "  ".join(
+        print(f"  {pair:20} " + "  ".join(
             f"{metric} {t['mean_diff']:+.3f} (p={t['p']:.4f})" for metric, t in tests.items()))
     lower, upper = results["three_zones"]["limits"]
     print(f"\nÜç bölge (düşük < {lower} <= belirsiz < {upper} <= yüksek): hasta payı, hastalık oranı")

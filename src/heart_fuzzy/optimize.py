@@ -35,7 +35,7 @@ def tune_fis(X, y, cfg, rules=RULES):
     def loss(vector):
         params, threshold = _decode(vector)
         scores = MamdaniFIS(params, risk, threshold, rules).score(X)
-        return 1 - (_f1(y, scores >= threshold) + _auc(y, scores)) / 2
+        return 1 - training_objective(y, scores, threshold)
 
     result = differential_evolution(
         loss, _bounds(cfg), seed=opt["seed"], maxiter=opt["maxiter"], popsize=opt["popsize"],
@@ -67,6 +67,11 @@ def _decode(vector):
 
 
 # DE amaç fonksiyonunu binlerce kez çağırır; sklearn metrikleri burada yavaş kalır.
+
+def training_objective(y, scores, threshold):
+    """En büyütülen ölçüt: (F1 + AUC) / 2. Eşik ayarlayan tüm modeller bunu kullanır."""
+    return (_f1(y, scores >= threshold) + _auc(y, scores)) / 2
+
 
 def _f1(y, predicted):
     tp = np.sum(predicted & (y == 1))

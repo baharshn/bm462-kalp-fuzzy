@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from heart_fuzzy import optimize
+from heart_fuzzy.baseline import TunedLogRegModel
 from heart_fuzzy.data import load_dataset
 from heart_fuzzy.evaluate import cross_validate, evaluate_holdout
 from heart_fuzzy.optimize import OptimizedFIS
@@ -62,3 +63,29 @@ def test_holdout_never_optimizes_on_test_patients(data, spied_model):
     assert len(calls) == 1
     assert calls[0]["train"].isdisjoint(calls[0]["test"])
     assert len(calls[0]["test"]) == 91
+
+
+def test_tuned_logreg_threshold_uses_only_training_patients(data):
+    X, y = data
+    calls = []
+
+    class Spied(TunedLogRegModel):
+        def fit(self, X, y):
+            calls.append({"train": set(X[:, 0]), "test": set(), "fitting": True})
+            super().fit(X, y)
+            calls[-1]["fitting"] = False
+            return self
+
+        def score(self, X):
+            rows = set(X[:, 0])
+            if calls[-1]["fitting"]:
+                assert rows == calls[-1]["train"]  # eşik seçimi
+            else:
+                calls[-1]["test"] |= rows
+            return super().score(X)
+
+    cross_validate({"lr": lambda fold: Spied()}, X, y, n_splits=5, n_repeats=2, seed=7)
+    assert len(calls) == 10
+    for call in calls:
+        assert call["train"].isdisjoint(call["test"])
+        assert len(call["train"]) + len(call["test"]) == len(X)

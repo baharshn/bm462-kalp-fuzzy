@@ -6,8 +6,8 @@ import yaml
 
 from heart_fuzzy.baseline import LogRegModel
 from heart_fuzzy.data import load_dataset
-from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, metrics, three_zones,
-                                  wilcoxon_test)
+from heart_fuzzy.evaluate import (cross_validate, evaluate_holdout, metrics, recall_at_fpr,
+                                  three_zones, wilcoxon_test)
 from heart_fuzzy.fis import MamdaniFIS
 
 CONFIG = yaml.safe_load(
@@ -76,3 +76,14 @@ def test_cv_scores_belong_to_the_right_patients():
     fis = MamdaniFIS.from_config(CONFIG)  # fit() veriden öğrenmez, skor kattan bağımsızdır
     cv = cross_validate({"fis": lambda fold: fis}, X, y, n_splits=5, n_repeats=2, seed=1)
     assert np.array_equal(cv["fis"]["scores"], np.tile(fis.score(X), (2, 1)))
+
+
+def test_recall_at_fpr_hand_computed():
+    y = [0, 0, 0, 0, 0, 1, 1, 1, 1]
+    scores = [10, 20, 30, 40, 70, 25, 50, 60, 80]
+    # Yanlış alarm 0/5: yalnızca 80; 1/5: 80, 60, 50; 3/5: hepsi
+    assert recall_at_fpr(y, scores, 0.0) == [0.25]
+    assert recall_at_fpr(y, scores, 0.2) == [0.75]
+    assert recall_at_fpr(y, [scores, scores], 0.6) == [1.0, 1.0]
+    # Aynı skoru alanlar birlikte alarm alır; arada bir nokta seçilemez.
+    assert recall_at_fpr([0, 0, 1, 1], [50, 10, 50, 60], 0.4) == [0.5]

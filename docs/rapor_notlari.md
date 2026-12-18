@@ -35,6 +35,7 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
   | Model | Doğruluk | Recall | Precision | F1 | AUC |
   | --- | --- | --- | --- | --- | --- |
   | Lojistik regresyon | %72,1 | %64,6 | %71,7 | 0,677 | 0,787 |
+  | LR (ayarlı eşik) | %67,4 | %71,2 | %64,2 | 0,664 | 0,787 |
   | Elle kurulmuş FIS | %68,7 | %76,8 | %62,9 | 0,691 | 0,777 |
   | Optimize FIS | %67,9 | %79,4 | %61,7 | 0,692 | 0,767 |
 
@@ -43,10 +44,28 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
   recall +2,6 puan (p = 0,017), AUC −0,010 (p = 0,048), doğruluk ve F1 farkı anlamlı değil.
   - Sınırlılık: tekrarlı CV katları bağımsız değildir ve çok sayıda test yapıldı; p değerleri olduğundan
     küçük çıkabilir. 0,05'e yakın sonuçlar kesin kanıt sayılmamalı.
-- **Recall kazancının kaynağı:** Kazanç büyük ölçüde karar eşiğinden gelebilir, AUC'de FIS önde değil.
-  LR'nin eşiği 50'den 35'e inince aynı CV'de recall %76,2, doğruluk %67,7 oluyor; 30'da %81,7 ve %65,8.
-  FIS'in LR'ye göre savunulacak asıl üstünlüğü okunabilir kurallar ve açıklanabilirlik.
-  (LR eşikleri CV sonuçları üzerinde tarandı; yalnızca fikir verir.)
+- **Ayarlı eşikli LR:** Eşik her katta yalnızca eğitim verisiyle, optimize FIS ile aynı ölçütle
+  ((F1 + AUC) / 2) seçilir. AUC eşiğe bağlı olmadığından bu, eğitim F1'ini en iyilemekle aynıdır.
+  - Optimize FIS − LR (ayarlı eşik): recall +8,2 puan (p = 0,002), F1 +0,028 (p = 0,006),
+    doğruluk +0,5 puan (p = 0,60), AUC −0,019 (p = 0,025).
+  - Düz LR'ye karşı +14,8 puanlık recall farkı, LR'nin eşiği de ayarlanınca +8,2 puana iniyor.
+  - Seçilen eşik LR'de katlar arasında çok oynuyor (21,9–53,4, ortalama 40,5), optimize FIS'te az
+    (40,1–50,0, ortalama 43,7). FIS'in eşiği `config.yaml` ile 40–60 arasına sınırlı, LR'ninki sınırsız;
+    farkın bir kısmı bu sınırdan gelebilir.
+- **Aynı yanlış alarm oranında recall:** Eşik etkisi çıkarılınca FIS'in genel bir üstünlüğü yok.
+  Kat dışı skorlar, 5 tekrarın ortalaması ± std:
+
+  | Yanlış alarm oranı | Lojistik regresyon | Optimize FIS |
+  | --- | --- | --- |
+  | %20 | %63,5 ± 1,8 | %60,3 ± 2,3 |
+  | %30 | %70,3 ± 1,6 | %68,3 ± 2,0 |
+  | %40 | %77,0 ± 1,4 | %79,1 ± 0,8 |
+
+  Sınırlılık: farklar 2–3 puan ve bunlar için anlamlılık testi yapılmadı; std yalnızca CV tekrarları
+  arasındaki oynamayı gösterir, hasta örneklemi belirsizliğini içermez.
+- **Savunulacak iddia:** "FIS daha iyi ayırt ediyor" denemez (AUC LR'den düşük). Denebilecek olan:
+  benzer doğrulukta, seçtiği çalışma noktası daha duyarlı ve daha kararlı; kararları okunabilir kurallarla
+  açıklanabiliyor.
 - **Üç bölgeli analiz:** Skor < 37,5 düşük, 37,5–62,5 belirsiz, ≥ 62,5 yüksek. Sınırlar risk terimlerinin
   kesişim noktalarıdır, veriye bakılarak seçilmedi. CV test skorları, 5 tekrarın ortalaması:
 

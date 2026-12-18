@@ -34,7 +34,7 @@ Modül bitince burayı güncelle.
 - [x] `membership.py`
 - [x] `rules.py`
 - [x] `fis.py` (`explain()` 3. günde; düşük ve yüksek risk kuralları eşit güçteyse "kanıtlar çelişiyor" göstersin)
-- [x] `baseline.py`
+- [x] `baseline.py` (düz LR ve ayarlı eşikli LR)
 - [x] `evaluate.py`: `metrics()`, 70/30 ayrımı
 - [x] `evaluate.py`: `cross_validate()`, Wilcoxon, üç bölgeli analiz
 - [x] `optimize.py`

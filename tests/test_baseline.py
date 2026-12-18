@@ -2,8 +2,9 @@ import numpy as np
 import pytest
 from sklearn.model_selection import RepeatedStratifiedKFold
 
-from heart_fuzzy.baseline import LogRegModel
+from heart_fuzzy.baseline import LogRegModel, TunedLogRegModel
 from heart_fuzzy.data import load_dataset
+from heart_fuzzy.optimize import training_objective
 
 
 def test_scores_are_0_to_100_and_match_predictions():
@@ -32,3 +33,15 @@ def test_cv_recall_matches_prototype():
         predicted = LogRegModel().fit(X[train], y[train]).predict(X[test])
         recalls.append(predicted[y[test] == 1].mean())
     assert np.mean(recalls) == pytest.approx(0.646, abs=0.001)
+
+
+def test_tuned_threshold_is_best_on_training_data():
+    X, y, _ = load_dataset()
+    model = TunedLogRegModel().fit(X[:200], y[:200])
+    scores = model.score(X[:200])
+    best = training_objective(y[:200], scores, model.threshold)
+    assert best >= max(training_objective(y[:200], scores, t) for t in np.linspace(0, 99, 2000)
+                       if (scores >= t).any())
+    # Yalnızca eşik değişir, skorlar düz lojistik regresyonla aynıdır.
+    assert np.array_equal(model.score(X), LogRegModel().fit(X[:200], y[:200]).score(X))
+    assert np.array_equal(model.predict(X), model.score(X) >= model.threshold)

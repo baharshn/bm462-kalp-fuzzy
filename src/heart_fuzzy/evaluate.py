@@ -3,7 +3,7 @@ import numpy as np
 from joblib import Parallel, delayed
 from scipy.stats import wilcoxon
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
-                             precision_score, recall_score, roc_auc_score)
+                             precision_score, recall_score, roc_auc_score, roc_curve)
 from sklearn.model_selection import RepeatedStratifiedKFold, train_test_split
 
 CV_METRICS = ("accuracy", "recall", "precision", "f1", "auc")
@@ -41,7 +41,8 @@ def cross_validate(factories, X, y, n_splits, n_repeats, seed, n_jobs=1):
 
     factories: ad -> (kat numarası -> yeni model). Her model için şunları döndürür:
     metrics: metrik adı -> kat başına değerler (katlar tüm modellerde aynıdır);
-    scores: (n_repeats, n) matrisi, her hastanın test katındayken aldığı skor.
+    scores: (n_repeats, n) matrisi, her hastanın test katındayken aldığı skor;
+    thresholds: kat başına karar eşiği.
     """
     cv = RepeatedStratifiedKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=seed)
     folds = list(cv.split(X, y))
@@ -51,11 +52,12 @@ def cross_validate(factories, X, y, n_splits, n_repeats, seed, n_jobs=1):
             delayed(_run_fold)(factory(i), X[train], y[train], X[test], y[test])
             for i, (train, test) in enumerate(folds))
         scores = np.empty((n_repeats, len(y)))
-        for i, ((_, test), (_, fold_scores)) in enumerate(zip(folds, outputs)):
+        for i, ((_, test), (_, fold_scores, _)) in enumerate(zip(folds, outputs)):
             scores[i // n_splits, test] = fold_scores
         results[name] = {
-            "metrics": {m: [fold[m] for fold, _ in outputs] for m in CV_METRICS},
+            "metrics": {m: [fold[m] for fold, _, _ in outputs] for m in CV_METRICS},
             "scores": scores,
+            "thresholds": [float(threshold) for _, _, threshold in outputs],
         }
     return results
 
@@ -63,7 +65,19 @@ def cross_validate(factories, X, y, n_splits, n_repeats, seed, n_jobs=1):
 def _run_fold(model, X_train, y_train, X_test, y_test):
     model.fit(X_train, y_train)
     scores = model.score(X_test)
-    return metrics(y_test, model.predict(X_test), scores), scores
+    return metrics(y_test, model.predict(X_test), scores), scores, model.threshold
+
+
+def recall_at_fpr(y, scores, max_fpr):
+    """Yanlış alarm oranı max_fpr'yi aşmadan ulaşılabilen en yüksek recall (tekrar başına).
+
+    scores: (tekrar, n). Ara değerleme yapılmaz; her değer gerçek bir eşiğe karşılık gelir.
+    """
+    recalls = []
+    for row in np.atleast_2d(scores):
+        fpr, tpr, _ = roc_curve(y, row, drop_intermediate=False)
+        recalls.append(float(tpr[fpr <= max_fpr + 1e-12].max()))
+    return recalls
 
 
 def wilcoxon_test(a, b):

@@ -1,7 +1,10 @@
-"""Karşılaştırma modeli: ölçeklenmiş 5 girdiyle lojistik regresyon."""
+"""Karşılaştırma modelleri: ölçeklenmiş 5 girdiyle lojistik regresyon."""
+import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+
+from .optimize import training_objective
 
 
 class LogRegModel:
@@ -20,3 +23,17 @@ class LogRegModel:
 
     def predict(self, X):
         return (self.score(X) >= self.threshold).astype(int)
+
+
+class TunedLogRegModel(LogRegModel):
+    """Eşiğini optimize FIS ile aynı amaç fonksiyonuyla, yalnızca eğitim verisinden seçer."""
+
+    def fit(self, X, y):
+        super().fit(X, y)
+        scores = self.score(X)
+        # Ardışık skorların orta noktaları, olası tüm farklı kararları kapsar.
+        unique = np.unique(scores)
+        candidates = (unique[:-1] + unique[1:]) / 2
+        values = [training_objective(y, scores, t) for t in candidates]
+        self.threshold = float(candidates[np.argmax(values)])  # eşitlikte en düşük eşik
+        return self
