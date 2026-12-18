@@ -35,13 +35,14 @@ def test_cv_recall_matches_prototype():
     assert np.mean(recalls) == pytest.approx(0.646, abs=0.001)
 
 
-def test_tuned_threshold_is_best_on_training_data():
+@pytest.mark.parametrize("low, high", [(0, 100), (40, 60)])
+def test_tuned_threshold_is_best_on_training_data(low, high):
     X, y, _ = load_dataset()
-    model = TunedLogRegModel().fit(X[:200], y[:200])
+    model = TunedLogRegModel((low, high)).fit(X[:200], y[:200])
     scores = model.score(X[:200])
+    assert low <= model.threshold <= high
     best = training_objective(y[:200], scores, model.threshold)
-    assert best >= max(training_objective(y[:200], scores, t) for t in np.linspace(0, 99, 2000)
-                       if (scores >= t).any())
+    assert best >= max(training_objective(y[:200], scores, t) for t in np.linspace(low, high, 2000))
     # Yalnızca eşik değişir, skorlar düz lojistik regresyonla aynıdır.
     assert np.array_equal(model.score(X), LogRegModel().fit(X[:200], y[:200]).score(X))
     assert np.array_equal(model.predict(X), model.score(X) >= model.threshold)

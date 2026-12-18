@@ -28,12 +28,18 @@ class LogRegModel:
 class TunedLogRegModel(LogRegModel):
     """Eşiğini optimize FIS ile aynı amaç fonksiyonuyla, yalnızca eğitim verisinden seçer."""
 
+    def __init__(self, threshold_range=(0, 100)):
+        super().__init__()
+        self.threshold_range = threshold_range
+
     def fit(self, X, y):
         super().fit(X, y)
         scores = self.score(X)
-        # Ardışık skorların orta noktaları, olası tüm farklı kararları kapsar.
+        # Ardışık skorların orta noktaları ve aralığın uçları, olası tüm farklı kararları kapsar.
+        lower, upper = self.threshold_range
         unique = np.unique(scores)
-        candidates = (unique[:-1] + unique[1:]) / 2
+        middles = (unique[:-1] + unique[1:]) / 2
+        candidates = np.unique([lower, *middles[(middles > lower) & (middles < upper)], upper])
         values = [training_objective(y, scores, t) for t in candidates]
         self.threshold = float(candidates[np.argmax(values)])  # eşitlikte en düşük eşik
         return self

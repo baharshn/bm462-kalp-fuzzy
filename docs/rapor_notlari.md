@@ -35,7 +35,7 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
   | Model | Doğruluk | Recall | Precision | F1 | AUC |
   | --- | --- | --- | --- | --- | --- |
   | Lojistik regresyon | %72,1 | %64,6 | %71,7 | 0,677 | 0,787 |
-  | LR (ayarlı eşik) | %67,4 | %71,2 | %64,2 | 0,664 | 0,787 |
+  | LR (ayarlı eşik) | %70,8 | %66,6 | %68,9 | 0,673 | 0,787 |
   | Elle kurulmuş FIS | %68,7 | %76,8 | %62,9 | 0,691 | 0,777 |
   | Optimize FIS | %67,9 | %79,4 | %61,7 | 0,692 | 0,767 |
 
@@ -45,13 +45,25 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
   - Sınırlılık: tekrarlı CV katları bağımsız değildir ve çok sayıda test yapıldı; p değerleri olduğundan
     küçük çıkabilir. 0,05'e yakın sonuçlar kesin kanıt sayılmamalı.
 - **Ayarlı eşikli LR:** Eşik her katta yalnızca eğitim verisiyle, optimize FIS ile aynı ölçütle
-  ((F1 + AUC) / 2) seçilir. AUC eşiğe bağlı olmadığından bu, eğitim F1'ini en iyilemekle aynıdır.
-  - Optimize FIS − LR (ayarlı eşik): recall +8,2 puan (p = 0,002), F1 +0,028 (p = 0,006),
-    doğruluk +0,5 puan (p = 0,60), AUC −0,019 (p = 0,025).
-  - Düz LR'ye karşı +14,8 puanlık recall farkı, LR'nin eşiği de ayarlanınca +8,2 puana iniyor.
-  - Seçilen eşik LR'de katlar arasında çok oynuyor (21,9–53,4, ortalama 40,5), optimize FIS'te az
-    (40,1–50,0, ortalama 43,7). FIS'in eşiği `config.yaml` ile 40–60 arasına sınırlı, LR'ninki sınırsız;
-    farkın bir kısmı bu sınırdan gelebilir.
+  ((F1 + AUC) / 2) ve aynı aralıkta (40–60) seçilir. AUC eşiğe bağlı olmadığından bu, eğitim F1'ini
+  en iyilemekle aynıdır. Ana tablo ve Wilcoxon bu sürümü kullanır. Sınırsız arama (0–100) ek analizdir:
+
+  | | Ana: eşik 40–60 | Ek analiz: eşik sınırsız |
+  | --- | --- | --- |
+  | Seçilen eşik, ortalama (en düşük–en yüksek) | 46,7 (40,8–53,4) | 40,5 (21,9–53,4) |
+  | LR doğruluk / recall / F1 | %70,8 / %66,6 / 0,673 | %67,4 / %71,2 / 0,664 |
+  | Optimize FIS − LR: recall | +12,8 puan (p < 0,001) | +8,2 puan (p = 0,002) |
+  | Optimize FIS − LR: doğruluk | −2,8 puan (p = 0,009) | +0,5 puan (p = 0,60) |
+  | Optimize FIS − LR: F1 | +0,019 (p = 0,052) | +0,028 (p = 0,006) |
+  | Optimize FIS − LR: AUC | −0,019 (p = 0,025) | −0,019 (p = 0,025) |
+
+  - Aralık kararı: önce sınırsız sürüm çalıştırıldı, sonra iki modele eşit arama aralığı vermek için
+    40–60'a geçildi. Geçiş recall farkını FIS lehine büyüttü; bu yüzden iki sürüm birlikte raporlanmalı.
+  - Aynı sayısal aralık aynı anlama gelmez: LR skoru olasılık, FIS skoru ağırlık merkezidir.
+- **Açıklayıcı tarama (model eşiği değildir):** LR eşiği CV test katları üzerinde 20–70 arasında tarandı.
+  En yüksek doğruluk 56'da, en yüksek recall − yanlış alarm oranı 49'da, en yüksek F1 32'de. Eğriler düz:
+  F1, 20–49 arasındaki eşiklerin çoğunda en iyi değerin 0,01 yakınında. Bu değerler test katlarına bakarak
+  bulunduğu için hiçbir modelde eşik olarak kullanılmaz.
 - **Aynı yanlış alarm oranında recall:** Eşik etkisi çıkarılınca FIS'in genel bir üstünlüğü yok.
   Kat dışı skorlar, 5 tekrarın ortalaması ± std:
 
@@ -64,8 +76,8 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
   Sınırlılık: farklar 2–3 puan ve bunlar için anlamlılık testi yapılmadı; std yalnızca CV tekrarları
   arasındaki oynamayı gösterir, hasta örneklemi belirsizliğini içermez.
 - **Savunulacak iddia:** "FIS daha iyi ayırt ediyor" denemez (AUC LR'den düşük). Denebilecek olan:
-  benzer doğrulukta, seçtiği çalışma noktası daha duyarlı ve daha kararlı; kararları okunabilir kurallarla
-  açıklanabiliyor.
+  seçtiği çalışma noktası daha duyarlı; bunun bedeli eşit aralıkta 2,8 puan doğruluk (sınırsız aramada
+  doğruluk farkı yok). Kararları okunabilir kurallarla açıklanabiliyor.
 - **Üç bölgeli analiz:** Skor < 37,5 düşük, 37,5–62,5 belirsiz, ≥ 62,5 yüksek. Sınırlar risk terimlerinin
   kesişim noktalarıdır, veriye bakılarak seçilmedi. CV test skorları, 5 tekrarın ortalaması:
 

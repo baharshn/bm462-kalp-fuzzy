@@ -1,4 +1,4 @@
-"""Dört modeli karşılaştırır ve tüm sonuçları results/results.json dosyasına yazar.
+"""Modelleri karşılaştırır ve tüm sonuçları results/results.json dosyasına yazar.
 
 Kullanım: python scripts/run_experiment.py
 """
@@ -22,9 +22,11 @@ from heart_fuzzy.fis import MamdaniFIS  # noqa: E402
 from heart_fuzzy.optimize import OptimizedFIS  # noqa: E402
 
 LABELS = {"logreg": "Lojistik regresyon", "logreg_tuned": "LR (ayarlı eşik)",
+          "logreg_tuned_free": "Ek: LR sınırsız eşik",
           "fis": "Elle kurulmuş FIS", "fis_opt": "Optimize FIS"}
 COMPARISONS = [("fis_opt", "logreg"), ("fis_opt", "logreg_tuned"),
-               ("fis_opt", "fis"), ("fis", "logreg")]
+               ("fis_opt", "fis"), ("fis", "logreg"),
+               ("fis_opt", "logreg_tuned_free")]
 TESTED_METRICS = ("accuracy", "recall", "f1", "auc")
 FALSE_ALARM_RATES = (0.2, 0.3, 0.4)
 
@@ -41,7 +43,8 @@ def run(cfg, n_jobs=-1):
 
     factories = {
         "logreg": lambda fold: LogRegModel(),
-        "logreg_tuned": lambda fold: TunedLogRegModel(),
+        "logreg_tuned": lambda fold: TunedLogRegModel(cfg["optimize"]["threshold"]),
+        "logreg_tuned_free": lambda fold: TunedLogRegModel(),  # ek analiz
         "fis": lambda fold: MamdaniFIS.from_config(cfg),
         "fis_opt": optimized,
     }
@@ -106,7 +109,7 @@ def report(results):
             f"%{100 * float(rate):.0f}: {v['mean']:.3f}±{v['std']:.3f}" for rate, v in rates.items()))
     print("\nWilcoxon (ortalama fark, p)")
     for pair, tests in results["wilcoxon"].items():
-        print(f"  {pair:20} " + "  ".join(
+        print(f"  {pair:25} " + "  ".join(
             f"{metric} {t['mean_diff']:+.3f} (p={t['p']:.4f})" for metric, t in tests.items()))
     lower, upper = results["three_zones"]["limits"]
     print(f"\nÜç bölge (düşük < {lower} <= belirsiz < {upper} <= yüksek): hasta payı, hastalık oranı")
