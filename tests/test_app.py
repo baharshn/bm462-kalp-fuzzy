@@ -17,25 +17,27 @@ def run(**values):
     return app
 
 
-def messages(app):
-    return " ".join(item.value for item in [*app.success, *app.warning, *app.error, *app.info])
+def card(app, index):
+    """0: skor kartı, 1: kural kartı."""
+    return [m.value for m in app.markdown if 'class="kart"' in m.value][index]
 
 
 def test_example_patient_is_high_risk():
     app = run()
     assert len(app.slider) == 5
-    assert app.metric[0].value == "74,1"
-    assert "Yüksek risk" in messages(app)
-    assert "EĞER" in app.dataframe[0].value["Kural"].iloc[0]
+    assert "74,1" in card(app, 0)
+    assert '<div class="bolge" style="color:#e66a67">Yüksek risk</div>' in card(app, 0)
+    assert "EĞER yaş yüksek VE kolesterol yüksek İSE" in card(app, 1)
+    assert "çelişiyor" not in card(app, 1)
 
 
-@pytest.mark.parametrize("patient, expected", [
-    (dict(age=35, trestbps=110, chol=180, thalach=185, oldpeak=0.0), ["Düşük risk"]),
-    (dict(age=39, trestbps=140, chol=321, thalach=182, oldpeak=0.0),
-     ["ek test önerilir", "Kanıtlar çelişiyor"]),
-    (dict(age=55, trestbps=120, chol=200, thalach=175, oldpeak=1.5),
-     ["ek test önerilir", "hiçbir kural ateşlenmedi"]),
+@pytest.mark.parametrize("patient, zone, rule_note", [
+    (dict(age=35, trestbps=110, chol=180, thalach=185, oldpeak=0.0), "Skor düşük risk bölgesinde", "EĞER"),
+    (dict(age=39, trestbps=140, chol=321, thalach=182, oldpeak=0.0), "Ek test önerilir", "Kanıtlar çelişiyor"),
+    (dict(age=55, trestbps=120, chol=200, thalach=175, oldpeak=1.5), "Ek test önerilir",
+     "Hiçbir kural ateşlenmedi"),
 ])
-def test_zones_and_warnings(patient, expected):
-    text = messages(run(**patient))
-    assert all(part in text for part in expected)
+def test_zones_and_warnings(patient, zone, rule_note):
+    app = run(**patient)
+    assert zone in card(app, 0)
+    assert rule_note in card(app, 1)
