@@ -3,7 +3,7 @@ import numpy as np
 
 from .data import FEATURE_NAMES
 from .membership import MFParams, memberships
-from .rules import RULES, TERMS
+from .rules import RULES, TERMS, rule_text
 
 RISK_GRID = np.linspace(0, 100, 201)  # centroid'in hesaplandığı noktalar
 NEUTRAL_SCORE = 50.0                  # hiçbir kural ateşlenmezse
@@ -48,6 +48,23 @@ class MamdaniFIS:
 
     def predict(self, X):
         return (self.score(X) >= self.threshold).astype(int)
+
+    def explain(self, x):
+        """Tek hastanın (5 değer) skorunu ve ateşlenen kurallarını güçlüden zayıfa açıklar.
+
+        conflict: düşük ve yüksek risk kuralları eşit güçte, yani kanıtlar çelişiyor.
+        """
+        strengths = self.rule_strengths([x])[:, 0]
+        fired = [{"rule": rule_text(rule), "risk": rule[1], "strength": float(s)}
+                 for rule, s in zip(self.rules, strengths) if s > 0]
+        fired.sort(key=lambda item: -item["strength"])
+        low, high = (max((r["strength"] for r in fired if r["risk"] == term), default=0.0)
+                     for term in ("düşük", "yüksek"))
+        return {
+            "score": float(self.score([x])[0]),
+            "rules": fired,
+            "conflict": low > 0 and abs(low - high) < 1e-9,
+        }
 
     def rule_strengths(self, X):
         """Her kuralın her hasta için ateşlenme gücü: (kural sayısı, n)."""

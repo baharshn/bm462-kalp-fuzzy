@@ -1,4 +1,5 @@
 """Uzman kural tabanı: ([(girdi, terim), ...], risk terimi). Öncüller VE ile bağlanır."""
+from .data import FEATURE_LABELS
 
 # Sıra, memberships() çıktısının satır sırasıdır.
 TERMS = ("düşük", "orta", "yüksek")
@@ -28,3 +29,10 @@ RULES = [
     ([("chol", "düşük"), ("trestbps", "düşük"), ("oldpeak", "düşük")], "düşük"),
     ([("age", "düşük"), ("chol", "düşük")], "düşük"),
 ]
+
+
+def rule_text(rule):
+    """Kuralı okunabilir cümle olarak döndürür: EĞER yaş yüksek VE ... İSE risk yüksek."""
+    antecedents, risk = rule
+    conditions = " VE ".join(f"{FEATURE_LABELS[name][0]} {term}" for name, term in antecedents)
+    return f"EĞER {conditions} İSE risk {risk}"

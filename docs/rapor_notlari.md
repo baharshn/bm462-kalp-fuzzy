@@ -8,7 +8,7 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
 - **Yuvarlama:** Skor 9 ondalığa yuvarlanır; böylece tam 50 alan hastalar aynı kararı alır.
 - **Çelişki:** 18 hasta tam 50 alıyor. Hepsinde düşük ve yüksek risk kuralları eşit güçte; hiçbiri
   "kural ateşlenmedi" durumu değil. Sistem bunu belirsiz ("kanıtlar çelişiyor") olarak raporlar
-  (`explain()` ile, henüz yazılmadı).
+  (`explain()` ve demo).
 - **Kapsam:** 243 terim birleşiminin 4'ü kural dışı (yaş orta, ST orta, kalp hızı yüksek, tansiyon ve
   kolesterol yüksek değil). Gerçek verideki hiçbir hasta kuralsız kalmıyor; üyelikler örtüştüğü için
   her hastada en az bir kural 0,4 veya daha güçlü ateşleniyor. Yalnızca baskın terimlere bakılırsa

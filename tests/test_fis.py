@@ -108,3 +108,26 @@ def test_patients_at_threshold_get_the_same_decision(fis):
     predicted = fis.predict(X)
     assert predicted[at_threshold].all()
     assert predicted[y == 1].mean() == pytest.approx(0.768, abs=0.0005)  # prototip: 0,761
+
+
+def test_explain_lists_fired_rules_by_strength(fis):
+    explanation = fis.explain(EXAMPLE)
+    strengths = [rule["strength"] for rule in explanation["rules"]]
+    assert explanation["score"] == fis.score([EXAMPLE])[0]
+    assert strengths == sorted(strengths, reverse=True) and min(strengths) > 0
+    assert len(strengths) == (fis.rule_strengths([EXAMPLE]) > 0).sum()
+    by_text = {rule["rule"]: rule["strength"] for rule in explanation["rules"]}
+    assert by_text["EĞER yaş yüksek VE kolesterol yüksek İSE risk yüksek"] == pytest.approx(0.7)
+    assert not explanation["conflict"]
+
+
+def test_explain_reports_conflict_for_the_18_patients(fis):
+    X, _, _ = load_dataset()
+    conflict = np.array([fis.explain(x)["conflict"] for x in X])
+    assert conflict.sum() == 18
+    assert np.array_equal(conflict, fis.score(X) == 50)
+
+
+def test_explain_without_fired_rules_is_not_a_conflict(fis):
+    # Kapsanmayan birleşim: yaş orta, ST orta, kalp hızı yüksek
+    assert fis.explain([55, 120, 200, 175, 1.5]) == {"score": 50.0, "rules": [], "conflict": False}
