@@ -1,7 +1,12 @@
-"""Değerlendirme: metrikler ve tabakalı eğitim/test ayrımıyla karşılaştırma."""
+"""Değerlendirme: metrikler, 70/30 ayrımı, çapraz doğrulama, Wilcoxon ve üç bölgeli analiz."""
+import numpy as np
+from joblib import Parallel, delayed
+from scipy.stats import wilcoxon
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score)
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import RepeatedStratifiedKFold, train_test_split
+
+CV_METRICS = ("accuracy", "recall", "precision", "f1", "auc")
 
 
 def metrics(y, predicted, scores):
@@ -29,3 +34,61 @@ def evaluate_holdout(models, X, y, test_size, seed):
         model.fit(X_train, y_train)
         results[name] = metrics(y_test, model.predict(X_test), model.score(X_test))
     return results
+
+
+def cross_validate(factories, X, y, n_splits, n_repeats, seed, n_jobs=1):
+    """Tekrarlı tabakalı CV. Her kat için yeni model kurulur ve yalnızca o katın eğitimiyle fit edilir.
+
+    factories: ad -> (kat numarası -> yeni model). Her model için şunları döndürür:
+    metrics: metrik adı -> kat başına değerler (katlar tüm modellerde aynıdır);
+    scores: (n_repeats, n) matrisi, her hastanın test katındayken aldığı skor.
+    """
+    cv = RepeatedStratifiedKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=seed)
+    folds = list(cv.split(X, y))
+    results = {}
+    for name, factory in factories.items():
+        outputs = Parallel(n_jobs=n_jobs)(
+            delayed(_run_fold)(factory(i), X[train], y[train], X[test], y[test])
+            for i, (train, test) in enumerate(folds))
+        scores = np.empty((n_repeats, len(y)))
+        for i, ((_, test), (_, fold_scores)) in enumerate(zip(folds, outputs)):
+            scores[i // n_splits, test] = fold_scores
+        results[name] = {
+            "metrics": {m: [fold[m] for fold, _ in outputs] for m in CV_METRICS},
+            "scores": scores,
+        }
+    return results
+
+
+def _run_fold(model, X_train, y_train, X_test, y_test):
+    model.fit(X_train, y_train)
+    scores = model.score(X_test)
+    return metrics(y_test, model.predict(X_test), scores), scores
+
+
+def wilcoxon_test(a, b):
+    """Aynı katlardaki a ve b değerleri için ortalama fark (a - b) ve iki yönlü p değeri."""
+    # Yuvarlama, eşit farkların kayan nokta hatasıyla farklı sıralanmasını önler.
+    diff = np.round(np.subtract(a, b), 12)
+    p = float(wilcoxon(diff).pvalue) if diff.any() else 1.0
+    return {"mean_diff": float(diff.mean()), "p": p}
+
+
+def three_zones(y, scores, lower, upper):
+    """Skorları düşük (< lower), belirsiz ve yüksek (>= upper) bölgelere ayırır.
+
+    scores: (tekrar, n); hasta sayıları tekrarların ortalamasıdır. sick_rate bölgedeki hasta oranıdır.
+    """
+    scores = np.atleast_2d(scores)
+    sick = np.broadcast_to(np.asarray(y) == 1, scores.shape)
+    low, high = scores < lower, scores >= upper
+    zones = {}
+    for name, inside in (("low", low), ("uncertain", ~low & ~high), ("high", high)):
+        total, n_sick = int(inside.sum()), int((inside & sick).sum())
+        zones[name] = {
+            "patients": total / len(scores),
+            "sick": n_sick / len(scores),
+            "share": total / scores.size,
+            "sick_rate": n_sick / total if total else None,
+        }
+    return zones

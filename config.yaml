@@ -27,3 +27,9 @@ optimize:
   tol: 1.0e-6
   mutation: [0.5, 1.0]
   recombination: 0.7
+
+# Tekrarlı tabakalı çapraz doğrulama
+cross_validation:
+  n_splits: 5
+  n_repeats: 5
+  seed: 7

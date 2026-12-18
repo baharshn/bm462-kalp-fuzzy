@@ -29,3 +29,31 @@ Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 h
 
   Farklar katlar arası değişkenlikten küçük. CV bölmesi değişince recall farkının işareti de değişiyor
   (iki ek 5x2 bölmede −0,1 ve +1,9 puan); önceki denemedeki "yaklaşık 4 puan düşüş" doğrulanmadı.
+- **Çapraz doğrulama:** 5x5 CV (25 test katı); optimizasyon her katta yalnızca o katın eğitim verisiyle
+  yapılır (`tests/test_no_leakage.py`). Kaynak: `python scripts/run_experiment.py` → `results/results.json`.
+
+  | Model | Doğruluk | Recall | Precision | F1 | AUC |
+  | --- | --- | --- | --- | --- | --- |
+  | Lojistik regresyon | %72,1 | %64,6 | %71,7 | 0,677 | 0,787 |
+  | Elle kurulmuş FIS | %68,7 | %76,8 | %62,9 | 0,691 | 0,777 |
+  | Optimize FIS | %67,9 | %79,4 | %61,7 | 0,692 | 0,767 |
+
+- **Wilcoxon (eşleştirilmiş katlar):** Optimize FIS − LR: recall +14,8 puan (p < 0,001), doğruluk −4,2 puan
+  (p = 0,001), AUC −0,019 (p = 0,025), F1 farkı anlamlı değil (p = 0,11). Optimize − elle kurulmuş:
+  recall +2,6 puan (p = 0,017), AUC −0,010 (p = 0,048), doğruluk ve F1 farkı anlamlı değil.
+  - Sınırlılık: tekrarlı CV katları bağımsız değildir ve çok sayıda test yapıldı; p değerleri olduğundan
+    küçük çıkabilir. 0,05'e yakın sonuçlar kesin kanıt sayılmamalı.
+- **Recall kazancının kaynağı:** Kazanç büyük ölçüde karar eşiğinden gelebilir, AUC'de FIS önde değil.
+  LR'nin eşiği 50'den 35'e inince aynı CV'de recall %76,2, doğruluk %67,7 oluyor; 30'da %81,7 ve %65,8.
+  FIS'in LR'ye göre savunulacak asıl üstünlüğü okunabilir kurallar ve açıklanabilirlik.
+  (LR eşikleri CV sonuçları üzerinde tarandı; yalnızca fikir verir.)
+- **Üç bölgeli analiz:** Skor < 37,5 düşük, 37,5–62,5 belirsiz, ≥ 62,5 yüksek. Sınırlar risk terimlerinin
+  kesişim noktalarıdır, veriye bakılarak seçilmedi. CV test skorları, 5 tekrarın ortalaması:
+
+  | Model | Düşük: hasta payı / hastalık oranı | Belirsiz | Yüksek | Düşük bölgede kalan hasta (138'den) |
+  | --- | --- | --- | --- | --- |
+  | Lojistik regresyon | %46,3 / %25,5 | %24,0 / %41,2 | %29,7 / %80,2 | 35,8 |
+  | Elle kurulmuş FIS | %29,0 / %19,3 | %31,7 / %37,5 | %39,3 / %71,4 | 17,0 |
+  | Optimize FIS | %33,6 / %20,4 | %29,2 / %41,0 | %37,2 / %71,8 | 20,8 |
+
+  Düşük bölge güvenli bir "elenebilir" bölgesi değil: FIS'te bile yaklaşık her beş kişiden biri hasta.

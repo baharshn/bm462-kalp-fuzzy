@@ -24,6 +24,7 @@ Rapor için notlar `docs/rapor_notlari.md` dosyasında birikir.
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt  # ilk kurulum
 pytest
+python scripts/run_experiment.py
 ```
 
 ## İlerleme
@@ -35,9 +36,9 @@ Modül bitince burayı güncelle.
 - [x] `fis.py` (`explain()` 3. günde; düşük ve yüksek risk kuralları eşit güçteyse "kanıtlar çelişiyor" göstersin)
 - [x] `baseline.py`
 - [x] `evaluate.py`: `metrics()`, 70/30 ayrımı
-- [ ] `evaluate.py`: `cross_validate()`, Wilcoxon, `results.json` (2. gün, `optimize.py` sonrası)
+- [x] `evaluate.py`: `cross_validate()`, Wilcoxon, üç bölgeli analiz
 - [x] `optimize.py`
-- [ ] `scripts/run_experiment.py`
+- [x] `scripts/run_experiment.py` (`results/results.json`)
 - [ ] `plots.py`
 - [ ] `app/streamlit_app.py`
 - [ ] README
