@@ -11,7 +11,7 @@ Plan ve mimari: `PLAN.md`.
 
 Not: `fis.py` skoru 9 ondalığa yuvarlar; bu yüzden sonuçlar prototipten çok az farklıdır
 (örn. tüm veride recall %76,1 → %76,8).
-Kural tabanında prototipe ek 1 kural var (toplam 21): yaş orta + ST orta + kalp hızı yüksek → düşük.
+Kural tabanı prototipteki 20 kuraldır; CV sonuçlarına bakarak kural ekleme veya seçme (seçim yanlılığı).
 
 Rapor için notlar `docs/rapor_notlari.md` dosyasında birikir.
 

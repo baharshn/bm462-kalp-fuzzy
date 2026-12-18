@@ -7,7 +7,6 @@ from heart_fuzzy.baseline import LogRegModel
 from heart_fuzzy.data import load_dataset
 from heart_fuzzy.evaluate import evaluate_holdout, metrics
 from heart_fuzzy.fis import MamdaniFIS
-from heart_fuzzy.rules import RULES
 
 CONFIG = yaml.safe_load(
     (Path(__file__).resolve().parents[1] / "config.yaml").read_text(encoding="utf-8")
@@ -31,12 +30,7 @@ def test_metrics_when_nobody_is_predicted_sick():
 
 def test_holdout_matches_prototype():
     X, y, _ = load_dataset()
-    fis_20 = MamdaniFIS.from_config(CONFIG)
-    # Prototipte olmayan kapsam kuralı (yaş orta + ST orta + kalp hızı yüksek) çıkarılır.
-    added = {("age", "orta"), ("oldpeak", "orta"), ("thalach", "yüksek")}
-    fis_20.rules = [rule for rule in RULES if set(rule[0]) != added]
-    assert len(fis_20.rules) == 20
-    models = {"logreg": LogRegModel(), "fis": fis_20}
+    models = {"logreg": LogRegModel(), "fis": MamdaniFIS.from_config(CONFIG)}
     results = evaluate_holdout(models, X, y, **CONFIG["holdout"])
 
     logreg, fis = results["logreg"], results["fis"]
@@ -47,9 +41,3 @@ def test_holdout_matches_prototype():
     assert fis["accuracy"] == pytest.approx(0.681, abs=0.0005)
     assert fis["recall"] == pytest.approx(0.707, abs=0.0005)
     assert fis["fn"] == 12
-
-
-def test_holdout_with_current_rules():
-    X, y, _ = load_dataset()
-    fis = evaluate_holdout({"fis": MamdaniFIS.from_config(CONFIG)}, X, y, **CONFIG["holdout"])["fis"]
-    assert (fis["tp"], fis["tn"], fis["fp"], fis["fn"]) == (29, 34, 16, 12)

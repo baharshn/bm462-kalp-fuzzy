@@ -1,22 +1,31 @@
 # Rapor notları
 
-Sayılar, aksi yazılmadıkça elle kurulmuş FIS (21 kural) ve tüm veri (303 hasta) içindir.
+Sayılar, aksi yazılmadıkça elle kurulmuş FIS (20 kural) ve tüm veri (303 hasta) içindir.
 
 - **Monotonluk:** Veri kümesindeki hastalarda uçlarda yön korunur (ihlal yok). Ara değerlerde
-  centroid yöntemi tam monotonluğu garanti etmez: ST depresyonunda 150 hastada (en fazla 9,0 puan),
-  kalp hızında 153 hastada (en fazla 12,0 puan) ters sapma var. 20 kuralla bu sayılar 139 ve 171'di.
+  centroid yöntemi tam monotonluğu garanti etmez: ST depresyonunda 139 hastada (en fazla 9,0 puan),
+  kalp hızında 171 hastada (en fazla 16,0 puan) ters sapma var.
 - **Yuvarlama:** Skor 9 ondalığa yuvarlanır; böylece tam 50 alan hastalar aynı kararı alır.
-- **Çelişki:** 19 hasta tam 50 alıyor (20 kuralla 18'di). Hepsinde düşük ve yüksek risk kuralları eşit
-  güçte; hiçbiri "kural ateşlenmedi" durumu değil. Sistem bunu belirsiz ("kanıtlar çelişiyor") olarak
-  raporlar (`explain()` ile, henüz yazılmadı).
-- **Kapsam:** 243 terim birleşiminin 4'ü kuralsızdı, tek kuralla kapatıldı:
-  yaş orta + ST orta + kalp hızı yüksek → risk düşük.
-  - Etki: 19 hastanın skoru, 2 hastanın kararı değişti (ikisi de sağlıklı, yanlış alarm olmaktan çıktı).
-  - Tüm veri: doğruluk %68,6 → %69,3, recall %76,8 → %76,8.
-  - 70/30: doğruluk %68,1 → %69,2, recall %70,7 → %70,7.
-  - Sonucu "orta" olan sürüm de denendi; kalp hızında uç yönü 1 hastada bozduğu için seçilmedi.
-  - Sınırlılık: bu seçim tüm veriye (test hastaları dahil) bakılarak yapıldı. Doğruluktaki küçük artış
-    bağımsız bir iyileşme kanıtı olarak sunulmamalı.
-- **Doğrulama:** `fis.py` scikit-fuzzy ile karşılaştırıldı; kural güçleri aynı, en büyük skor farkı 0,14 puan.
-- **Kural ağırlıkları:** Denendi (36 parametre): doğruluk ve AUC'de küçük artış, recall'da yaklaşık
-  4 puan düşüş. Ana hedef recall olduğu için kullanılmadı. (Bu denemenin kodu ve çıktısı repoda yok.)
+- **Çelişki:** 18 hasta tam 50 alıyor. Hepsinde düşük ve yüksek risk kuralları eşit güçte; hiçbiri
+  "kural ateşlenmedi" durumu değil. Sistem bunu belirsiz ("kanıtlar çelişiyor") olarak raporlar
+  (`explain()` ile, henüz yazılmadı).
+- **Kapsam:** 243 terim birleşiminin 4'ü kural dışı (yaş orta, ST orta, kalp hızı yüksek, tansiyon ve
+  kolesterol yüksek değil). Gerçek verideki hiçbir hasta kuralsız kalmıyor; üyelikler örtüştüğü için
+  her hastada en az bir kural 0,4 veya daha güçlü ateşleniyor. Yalnızca baskın terimlere bakılırsa
+  3 hasta bu birleşimlere denk geliyor. 21. kural denendi; sürümler arası fark CV değişkenliği içinde
+  kaldığı ve seçim yanlılığından kaçınmak için eklenmedi.
+- **Doğrulama:** `fis.py` scikit-fuzzy ile karşılaştırıldı; kural güçleri aynı, en büyük skor farkı
+  0,15 puan (303 gerçek ve 520 rastgele hasta).
+- **Kural ağırlıkları:** Denendi (`experiments/kural_agirliklari.py`; 20 kurala 0,3–1,0 arası ağırlık,
+  toplam 36 parametre, 5x2 CV). Kullanılmadı: recall'u artırdığına dair kanıt yok ve 20 ek parametre
+  getiriyor.
+
+  | 5x2 CV ortalaması | Doğruluk | Recall | F1 | AUC |
+  | --- | --- | --- | --- | --- |
+  | Elle kurulmuş | %68,6 | %76,8 | 0,690 | 0,777 |
+  | Optimize (16 parametre) | %68,2 | %77,5 | 0,687 | 0,774 |
+  | Optimize + ağırlık (36) | %69,6 | %75,2 | 0,691 | 0,777 |
+  | Fark (36 − 16), ± katlar arası std | +1,4 ± 2,3 puan | −2,3 ± 7,1 puan | +0,004 | +0,003 |
+
+  Farklar katlar arası değişkenlikten küçük. CV bölmesi değişince recall farkının işareti de değişiyor
+  (iki ek 5x2 bölmede −0,1 ve +1,9 puan); önceki denemedeki "yaklaşık 4 puan düşüş" doğrulanmadı.

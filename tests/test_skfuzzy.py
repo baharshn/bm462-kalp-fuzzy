@@ -29,7 +29,7 @@ def add_terms(variable, limits):
 
 
 def skfuzzy_results(X):
-    """(skorlar (n,), kural güçleri (kural sayısı, n)) döndürür."""
+    """(skorlar (n,), kural güçleri (20, n)) döndürür."""
     inputs = {}
     for name in FEATURE_NAMES:
         limits = CONFIG["membership"][name]
